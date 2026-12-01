@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/providers/AuthProvider'
 import { NavIcon } from '../../components/layout/NavIcon'
-import { money, number, queryString } from '../../lib'
+import { api, money, number, queryString, readJson } from '../../lib'
+import { toast } from '../../lib/feedback'
 import { formatValue, shortDate, splitLabel, tone } from './format'
 import { HowInfo } from './KpiCard'
 import { HistoryChart } from './ManagerCharts'
@@ -264,6 +265,146 @@ function DayTile({ iso, day, onOpen }) {
       ) : null}
       {day.review?.length ? <small className="cap-check">{day.review.length} with no clear hours</small> : null}
     </button>
+  )
+}
+
+/*
+ * Revenue by day (Peter, Dec 2 2026): each weekday's revenue before tax, this week and the next 3. Days already
+ * over count completed visits; today and later count everything scheduled. A weekday under the limit is red:
+ * book more jobs. Weekends aren't shown as days (Peter: skip them) but count in the week's total. The owner and
+ * admins can change the limit; red is worked out here so a new limit shows at once.
+ */
+function RevenueDays({ revenue, canEdit, onDrill }) {
+  const [weekIndex, setWeekIndex] = useState(0)
+  const [limit, setLimit] = useState(null)
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  if (!revenue) return null
+  const current = Number(limit ?? revenue.limit)
+  const checked = !revenue.division_view
+  const under = (day) => checked && !day.weekend && Number(day.amount) < current
+  const weeks = revenue.weeks
+  const index = Math.min(weekIndex, weeks.length - 1)
+  const week = weeks[index]
+  const weekdays = week.days.filter((d) => !d.weekend)
+  const daysUnder = (w) => w.days.filter(under).length
+  const goal = checked ? current * weekdays.length : null
+
+  const save = async (event) => {
+    event.preventDefault()
+    setBusy(true)
+    setProblem('')
+    try {
+      const res = await readJson(await api('/api/insights/manager/revenue-limit/', { method: 'PUT', body: JSON.stringify({ amount: draft }) }))
+      setLimit(res.limit)
+      setEditing(false)
+      toast(`Daily limit set to ${money(res.limit)}.`)
+    } catch (err) {
+      setProblem(err.message || 'Could not save the limit.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section id="revenue-days" className="master-panel rev-panel">
+      <header className="master-panel-head">
+        <div>
+          <h3>Revenue by day · this week and the next 3</h3>
+          <p className="muted">
+            Each day's visits before tax, from their prices in Jobber. Days already over count completed visits; today and later count every visit
+            scheduled. A weekday under the limit is red: book more jobs. Weekends aren't checked but count in the week's total.
+          </p>
+        </div>
+        <div className="rev-limit">
+          {editing ? (
+            <form onSubmit={save} className="rev-limit-form">
+              <label>
+                Daily limit ($)
+                <input type="number" min="0" step="1" value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus required disabled={busy} />
+              </label>
+              <button type="submit" className="primary" disabled={busy}>
+                {busy ? 'Saving…' : 'Save'}
+              </button>
+              <button type="button" className="ghost" disabled={busy} onClick={() => {
+                  setEditing(false)
+                  setProblem('')
+                }}>
+                Cancel
+              </button>
+              {problem ? <small className="bad-text">{problem}</small> : null}
+            </form>
+          ) : (
+            <>
+              <span>
+                Limit: <b>{money(current)}</b> per weekday
+              </span>
+              {canEdit ? (
+                <button type="button" className="link-button" onClick={() => {
+                    setDraft(String(current))
+                    setEditing(true)
+                  }}>
+                  Change
+                </button>
+              ) : null}
+            </>
+          )}
+        </div>
+      </header>
+      {revenue.division_view ? (
+        <p className="notice">The limit is for the whole company, so days only turn red with “All divisions”. Amounts here are for the chosen division.</p>
+      ) : null}
+      <div className="cap-week-sums rev-week-sums">
+        {weeks.map((w, i) => (
+          <button key={w.start} type="button" className={i === index ? 'active' : ''} onClick={() => setWeekIndex(i)}>
+            <span>{i === 0 ? 'This week' : `Week of ${shortDay(w.start)}`}</span>
+            <b className={daysUnder(w) ? 'bad-text' : 'good-text'}>{money(w.total)}</b>
+            <small className="muted">{checked ? (daysUnder(w) ? `${daysUnder(w)} ${plural(daysUnder(w), 'day')} under` : 'No day under') : ' '}</small>
+          </button>
+        ))}
+      </div>
+      <div className="rev-days">
+        {weekdays.map((day) => {
+          const red = under(day)
+          return (
+            <button
+              key={day.date}
+              type="button"
+              className={`cap-day rev-day ${red ? 'short' : 'open'} ${day.state}`}
+              onClick={() => onDrill('revenue_day', dayLabel(day.date), { category: day.date })}
+              title="See this day's visits and their prices"
+            >
+              <span className="cap-day-name">
+                {dayLabel(day.date).split(',')[0]} <small>{shortDay(day.date)}</small>
+                {day.state === 'today' ? <em className="rev-today">Today</em> : null}
+              </span>
+              <strong>{money(day.amount)}</strong>
+              <small className="muted">{day.state === 'done' ? 'Completed' : day.state === 'today' ? `${money(day.completed)} completed so far` : 'Expected'}</small>
+              {red ? <small className="cap-check">{money(current - Number(day.amount))} under the limit</small> : null}
+              {Number(day.not_completed) ? <small className="muted">+{money(day.not_completed)} not marked completed</small> : null}
+              {day.unpriced ? (
+                <small className="cap-check">
+                  {day.unpriced} {plural(day.unpriced, 'visit')} with no price
+                </small>
+              ) : null}
+            </button>
+          )
+        })}
+      </div>
+      <p className="cap-total">
+        {index === 0 ? 'This week' : `Week of ${shortDay(week.start)}`}: <b className={daysUnder(week) ? 'bad-text' : 'good-text'}>{money(week.total)}</b>
+        {goal != null ? (
+          <>
+            {' '}
+            of {money(goal)} ({weekdays.length} weekdays × {money(current)})
+          </>
+        ) : null}
+        {Number(week.weekend) ? <> · includes {money(week.weekend)} on the weekend</> : null}
+        <small className="muted">Click a day to see its visits and their prices.</small>
+      </p>
+    </section>
   )
 }
 
@@ -938,6 +1079,7 @@ export function ManagerOverview() {
       </Panel>
       <RevenueTarget target={data?.target} onDrill={openDrill} />
       <Staffing staff={staff} capacity={data?.capacity} />
+      <RevenueDays revenue={data?.revenue_days} canEdit={Boolean(data?.can_edit_revenue_limit)} onDrill={openDrill} />
       <Capacity capacity={data?.capacity} onDrill={openDrill} />
       {data ? <Lists data={data} onDrill={openDrill} /> : null}
       <ManagerHistory />
