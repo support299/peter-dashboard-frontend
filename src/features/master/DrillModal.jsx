@@ -24,18 +24,26 @@ function Cell({ column, row }) {
   return value || '—'
 }
 
-/** "Needs recurring quote": Ignore (with an optional reason) takes a client off the list; the log's Undo puts them back. */
-function RecurringQuoteAction({ row, mode, params, onSaved }) {
+// The lists with an Ignore button, and their logs with Undo.
+const IGNORE_MODES = ['recurring_quote', 'recurring_quote_log', 'attention', 'attention_log']
+
+/**
+ * Needs-attention lists: Ignore (with an optional reason) takes an item off its list; the log's Undo puts it back.
+ * "recurring_quote" ignores a client (until a new first/deep clean); "attention" ignores one visit, booking or complaint.
+ */
+function IgnoreAction({ row, mode, list, params, onSaved }) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
+  const base = mode.startsWith('recurring_quote') ? 'recurring-quote' : 'attention'
+  const isLog = mode.endsWith('_log')
 
   async function send(path, body, message) {
     setBusy(true)
     setProblem('')
     try {
-      await readJson(await api(`/api/insights/manager/recurring-quote/${path}${queryString({ division: params.division })}`, { method: 'POST', body: JSON.stringify(body) }))
+      await readJson(await api(`/api/insights/manager/${base}/${path}${queryString({ division: params.division })}`, { method: 'POST', body: JSON.stringify(body) }))
       toast(message)
       setOpen(false)
       onSaved()
@@ -46,10 +54,11 @@ function RecurringQuoteAction({ row, mode, params, onSaved }) {
     }
   }
 
-  if (mode === 'recurring_quote_log') {
+  if (isLog) {
+    const back = base === 'recurring-quote' ? `${row.client || 'Client'} is back on the list if they still need a quote.` : `${row.client || 'It'} is back on the list if it still needs attention.`
     return row.can_undo ? (
       <>
-        <button type="button" className="ghost tiny" disabled={busy} onClick={() => send(`ignore/${row.id}/undo/`, {}, `${row.client || 'Client'} is back on the list if they still need a quote.`)}>
+        <button type="button" className="ghost tiny" disabled={busy} onClick={() => send(`ignore/${row.id}/undo/`, {}, back)}>
           {busy ? 'Undoing…' : 'Undo'}
         </button>
         {problem ? <small className="bad-text"> {problem}</small> : null}
@@ -68,7 +77,8 @@ function RecurringQuoteAction({ row, mode, params, onSaved }) {
       className="rq-ignore"
       onSubmit={(e) => {
         e.preventDefault()
-        send('ignore/', { visit_id: row.id, reason }, `${row.client || 'Client'} taken off the list. It's in the log if you need to undo it.`)
+        const body = base === 'recurring-quote' ? { visit_id: row.id, reason } : { list, key: row.ignore_key, reason }
+        send('ignore/', body, `${row.client || 'Item'} taken off the list. It's in the log if you need to undo it.`)
       }}
     >
       <input autoFocus value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" aria-label="Reason (optional)" />
@@ -177,9 +187,9 @@ export function DrillModal({ request: asked, onClose, onChanged }) {
                           Edit
                         </button>
                       </td>
-                    ) : data.editable === 'recurring_quote' || data.editable === 'recurring_quote_log' ? (
+                    ) : IGNORE_MODES.includes(data.editable) ? (
                       <td>
-                        <RecurringQuoteAction key={`${data.metric}-${row.id}`} row={row} mode={data.editable} params={params} onSaved={changed} />
+                        <IgnoreAction key={`${request.metric}-${request.category || ''}-${row.id}`} row={row} mode={data.editable} list={data.ignore_list} params={params} onSaved={changed} />
                       </td>
                     ) : data.editable ? (
                       <td />

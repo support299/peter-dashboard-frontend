@@ -119,22 +119,22 @@ function AttentionStrip({ attention, staff, capacity, onDrill: openDrill }) {
       <span className="mgr-attention-title">
         <WarnIcon /> Needs attention
       </span>
-      <button type="button" className="mgr-attention-item" disabled={!rebook} onClick={() => openDrill('visits_to_rebook', 'Visits to rebook')} title="Past visits that were never completed">
+      {/* These lists open even at 0: each one's log of ignored items is reached from it. */}
+      <button type="button" className="mgr-attention-item" onClick={() => openDrill('visits_to_rebook', 'Visits to rebook')} title="Past visits that were never completed, and unscheduled visits">
         <b className={rebook ? 'bad' : ''}>{number(rebook)}</b> {plural(rebook, 'visit')} to rebook <span aria-hidden="true">›</span>
       </button>
-      <button type="button" className="mgr-attention-item" disabled={!confirm} onClick={() => openDrill('first_visits_to_confirm', 'First visits to confirm')} title="Approved bookings with no visit scheduled in Jobber yet">
+      <button type="button" className="mgr-attention-item" onClick={() => openDrill('first_visits_to_confirm', 'First visits to confirm')} title="Approved bookings with no visit scheduled in Jobber yet">
         <b className={confirm ? 'bad' : ''}>{number(confirm)}</b> first {plural(confirm, 'visit')} to confirm <span aria-hidden="true">›</span>
       </button>
       <button
         type="button"
         className="mgr-attention-item"
-        // Opens even at 0: the log of ignored clients is reached from this list.
         onClick={() => openDrill('needs_recurring_quote', 'Needs recurring quote')}
         title="First and deep cleans completed more than 24 hours ago with no Recurring Service quote sent in Jobber"
       >
         <b className={quote ? 'bad' : ''}>{number(quote)}</b> {plural(quote, 'client')} {plural(quote, 'needs', 'need')} a recurring quote <span aria-hidden="true">›</span>
       </button>
-      <button type="button" className="mgr-attention-item" disabled={!overdue} onClick={() => openDrill('complaints_overdue', 'Overdue complaints')} title="Open for more than 1 business day">
+      <button type="button" className="mgr-attention-item" onClick={() => openDrill('complaints_overdue', 'Overdue complaints')} title="Open for more than 1 business day">
         <b className={overdue ? 'bad' : ''}>{number(overdue)}</b> overdue {plural(overdue, 'complaint')} <span aria-hidden="true">›</span>
       </button>
       <a className="mgr-attention-item" href={staff?.hub_time_off_url} target="_blank" rel="noreferrer">
