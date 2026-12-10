@@ -128,7 +128,7 @@ function AttentionStrip({ attention, staff, capacity, onDrill: openDrill }) {
       <button
         type="button"
         className="mgr-attention-item"
-        disabled={!quote}
+        // Opens even at 0: the log of ignored clients is reached from this list.
         onClick={() => openDrill('needs_recurring_quote', 'Needs recurring quote')}
         title="First and deep cleans completed more than 24 hours ago with no Recurring Service quote sent in Jobber"
       >

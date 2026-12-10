@@ -2351,3 +2351,29 @@ button.cap-day:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Drill header: a link to a related list (e.g. the log of ignored clients) next to Close. */
+.drill-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Needs recurring quote: the inline Ignore form (optional reason). */
+.rq-ignore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 260px;
+}
+
+.rq-ignore input {
+  flex: 1 1 140px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+}

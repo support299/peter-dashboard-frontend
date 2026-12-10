@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { number, queryString } from '../../lib'
+import { api, number, queryString, readJson } from '../../lib'
+import { toast } from '../../lib/feedback'
 import { STATUS_LABELS } from './constants'
 import { formatValue, monthName, shortDate } from './format'
 import { useFetch, usePeriod } from './periodState'
@@ -23,10 +24,72 @@ function Cell({ column, row }) {
   return value || '—'
 }
 
-export function DrillModal({ request, onClose, onChanged }) {
+/** "Needs recurring quote": Ignore (with an optional reason) takes a client off the list; the log's Undo puts them back. */
+function RecurringQuoteAction({ row, mode, params, onSaved }) {
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+
+  async function send(path, body, message) {
+    setBusy(true)
+    setProblem('')
+    try {
+      await readJson(await api(`/api/insights/manager/recurring-quote/${path}${queryString({ division: params.division })}`, { method: 'POST', body: JSON.stringify(body) }))
+      toast(message)
+      setOpen(false)
+      onSaved()
+    } catch (err) {
+      setProblem(err.message || 'Could not save.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (mode === 'recurring_quote_log') {
+    return row.can_undo ? (
+      <>
+        <button type="button" className="ghost tiny" disabled={busy} onClick={() => send(`ignore/${row.id}/undo/`, {}, `${row.client || 'Client'} is back on the list if they still need a quote.`)}>
+          {busy ? 'Undoing…' : 'Undo'}
+        </button>
+        {problem ? <small className="bad-text"> {problem}</small> : null}
+      </>
+    ) : null
+  }
+  if (!open) {
+    return (
+      <button type="button" className="ghost tiny" onClick={() => setOpen(true)}>
+        Ignore
+      </button>
+    )
+  }
+  return (
+    <form
+      className="rq-ignore"
+      onSubmit={(e) => {
+        e.preventDefault()
+        send('ignore/', { visit_id: row.id, reason }, `${row.client || 'Client'} taken off the list. It's in the log if you need to undo it.`)
+      }}
+    >
+      <input autoFocus value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" aria-label="Reason (optional)" />
+      <button type="submit" className="primary tiny" disabled={busy}>
+        {busy ? 'Saving…' : 'Ignore'}
+      </button>
+      <button type="button" className="ghost tiny" disabled={busy} onClick={() => setOpen(false)}>
+        Cancel
+      </button>
+      {problem ? <small className="bad-text">{problem}</small> : null}
+    </form>
+  )
+}
+
+export function DrillModal({ request: asked, onClose, onChanged }) {
   const { params } = usePeriod()
   const [editing, setEditing] = useState(null)
   const [version, setVersion] = useState(0)
+  // A list can link to a related one (e.g. "Needs recurring quote" ↔ its log), opened in the same window.
+  const [related, setRelated] = useState(null)
+  const request = related?.from === asked ? related : asked // a new list from the page starts fresh
   const url = `/api/insights/drill/${queryString({ ...params, metric: request.metric, category: request.category, of: request.of })}`
   const { data: fetched, error, loading } = useFetch(url, version)
   // Keep showing rows while a saved edit refreshes the list; hide them only when the list itself changes.
@@ -60,9 +123,16 @@ export function DrillModal({ request, onClose, onChanged }) {
               </p>
             ) : null}
           </div>
-          <button type="button" className="ghost" onClick={onClose}>
-            Close
-          </button>
+          <div className="drill-head-actions">
+            {data?.related ? (
+              <button type="button" className="ghost" onClick={() => setRelated(data.related.metric === asked.metric ? null : { ...data.related, from: asked })}>
+                {data.related.label}
+              </button>
+            ) : null}
+            <button type="button" className="ghost" onClick={onClose}>
+              Close
+            </button>
+          </div>
         </header>
         {error ? <div className="notice">{error}</div> : null}
         {!data && !error ? <SkeletonTable rows={6} columns={6} /> : null}
@@ -106,6 +176,10 @@ export function DrillModal({ request, onClose, onChanged }) {
                         <button type="button" className="ghost tiny" onClick={() => setEditing(row)}>
                           Edit
                         </button>
+                      </td>
+                    ) : data.editable === 'recurring_quote' || data.editable === 'recurring_quote_log' ? (
+                      <td>
+                        <RecurringQuoteAction key={`${data.metric}-${row.id}`} row={row} mode={data.editable} params={params} onSaved={changed} />
                       </td>
                     ) : data.editable ? (
                       <td />
