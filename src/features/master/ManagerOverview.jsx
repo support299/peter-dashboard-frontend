@@ -686,9 +686,11 @@ function MiniList({ title, rows, onDrill }) {
             type={clickable ? 'button' : undefined}
             className={`mgr-row${clickable ? ' clickable' : ''}${kpi.available ? '' : ' muted'}`}
             onClick={clickable ? () => onDrill(kpi.drill, kpi.label) : undefined}
-            title={kpi.available ? kpi.how || undefined : kpi.note || 'No data for this period.'}
+            title={kpi.available ? [kpi.note, kpi.how].filter(Boolean).join(' ') || undefined : kpi.note || 'No data for this period.'}
           >
             {row.render(kpi)}
+            {/* With a division picked: late arrivals, absences, Google reviews are the whole company's (Peter, Dec 11 2026). */}
+            {kpi.company_wide ? <small className="muted mgr-row-tag">all divisions</small> : null}
             {clickable ? (
               <span className="mgr-chev" aria-hidden="true">
                 ›
