@@ -2367,7 +2367,7 @@ button.cap-day:hover {
   gap: 8px;
 }
 
-/* Needs recurring quote: the inline Ignore form (optional reason). */
+/* Needs recurring quote: the inline Ignore form (required reason). */
 .rq-ignore {
   display: flex;
   flex-wrap: wrap;

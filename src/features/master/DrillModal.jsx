@@ -28,7 +28,7 @@ function Cell({ column, row }) {
 const IGNORE_MODES = ['recurring_quote', 'recurring_quote_log', 'attention', 'attention_log']
 
 /**
- * Needs-attention lists: Ignore (with an optional reason) takes an item off its list; the log's Undo puts it back.
+ * Needs-attention lists: Ignore (with a required reason) takes an item off its list; the log's Undo puts it back.
  * "recurring_quote" ignores a client (until a new first/deep clean); "attention" ignores one visit, booking or complaint.
  */
 function IgnoreAction({ row, mode, list, params, onSaved }) {
@@ -77,12 +77,16 @@ function IgnoreAction({ row, mode, list, params, onSaved }) {
       className="rq-ignore"
       onSubmit={(e) => {
         e.preventDefault()
+        if (!reason.trim()) {
+          setProblem('Please write a reason before ignoring.')
+          return
+        }
         const body = base === 'recurring-quote' ? { visit_id: row.id, reason } : { list, key: row.ignore_key, reason }
         send('ignore/', body, `${row.client || 'Item'} taken off the list. It's in the log if you need to undo it.`)
       }}
     >
-      <input autoFocus value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" aria-label="Reason (optional)" />
-      <button type="submit" className="primary tiny" disabled={busy}>
+      <input autoFocus value={reason} maxLength={500} required onChange={(e) => setReason(e.target.value)} placeholder="Reason (required)" aria-label="Reason (required)" />
+      <button type="submit" className="primary tiny" disabled={busy || !reason.trim()}>
         {busy ? 'Saving…' : 'Ignore'}
       </button>
       <button type="button" className="ghost tiny" disabled={busy} onClick={() => setOpen(false)}>
