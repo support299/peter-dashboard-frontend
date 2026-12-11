@@ -140,7 +140,7 @@ function AttentionStrip({ attention, staff, capacity, onDrill: openDrill }) {
       <a className="mgr-attention-item" href={staff?.hub_time_off_url} target="_blank" rel="noreferrer">
         <b className={pending ? 'bad' : ''}>{number(pending)}</b> time-off {plural(pending, 'request')} to review <span aria-hidden="true">↗</span>
       </a>
-      {capacity && !capacity.division_view ? (
+      {capacity ? (
         <button type="button" className="mgr-attention-item" disabled={!gaps} onClick={scrollToCapacity} title="Days in the next 4 weeks with more hours booked than available">
           <b className={gaps ? 'bad' : ''}>{number(gaps)}</b> coverage {plural(gaps, 'gap')} <span aria-hidden="true">›</span>
         </button>
@@ -212,7 +212,7 @@ function RevenueTarget({ target, onDrill }) {
   )
 }
 
-function DayTile({ iso, day, onOpen }) {
+function DayTile({ iso, day, divisionView, onOpen }) {
   const weekday = dayLabel(iso).split(',')[0]
   if (!day) {
     return (
@@ -224,18 +224,11 @@ function DayTile({ iso, day, onOpen }) {
       </div>
     )
   }
-  const noWork = day.available == null && !Number(day.booked)
+  // Peter, Dec 11 2026: the big number is what's still free to book (the whole crew's, also with a division picked).
+  const noWork = day.available == null && !Number(day.booked_all ?? day.booked)
   const short = Number(day.shortfall)
   const state = noWork ? 'off' : day.available == null ? 'unconfirmed' : short ? 'short' : 'open'
-  const headline = noWork
-    ? '—'
-    : day.available == null
-      ? 'Unconfirmed'
-      : day.bookable == null
-        ? `${hrs(day.booked)} booked`
-        : short
-          ? `${hrs(short)} short`
-          : hrs(day.bookable)
+  const headline = noWork ? '—' : day.available == null ? 'Unconfirmed' : short ? `${hrs(short)} short` : `${hrs(day.bookable)} bookable`
   return (
     <button type="button" className={`cap-day ${state}`} onClick={() => onOpen(day)} title="See the cleaners and visits behind this number">
       <span className="cap-day-name">
@@ -246,8 +239,10 @@ function DayTile({ iso, day, onOpen }) {
         <small className="muted">Nothing scheduled</small>
       ) : (
         <>
+          {divisionView ? <small className="muted">{hrs(day.booked)} booked in this division</small> : null}
           <small className="muted">
-            {day.available != null ? `${Number(day.booked)} / ${hrs(day.available)}` : hrs(day.booked)} booked
+            {day.available != null ? `${Number(day.booked_all ?? day.booked)} / ${hrs(day.available)}` : hrs(day.booked_all ?? day.booked)} booked
+            {divisionView ? ' (all divisions)' : ''}
           </small>
           {day.cleaners?.length ? (
             <small className="muted">
@@ -447,7 +442,9 @@ function Capacity({ capacity, onDrill }) {
         </div>
       ) : null}
       {capacity.division_view ? (
-        <p className="notice">Available hours are for the whole company, so bookable hours and shortfalls only show with “All divisions”. Booked hours here are for the chosen division.</p>
+        <p className="notice">
+          The cleaners are shared by every division, so bookable hours and shortfalls are for the whole crew (all divisions). “Booked in this division” is the chosen division's share.
+        </p>
       ) : null}
       <div className="cap-grid">
         <div className="mgr-chart">
@@ -458,7 +455,8 @@ function Capacity({ capacity, onDrill }) {
             titles={capacity.weeks.map((w) => `Week of ${shortDay(w.start)}`)}
             kind="count"
             series={[
-              { key: 'booked', label: 'Booked', type: 'bar', color: '#1e3a8a', points: capacity.weeks.map((w) => w.totals.booked) },
+              // Against the whole crew's hours, so all divisions' bookings (the chosen division alone would look half empty).
+              { key: 'booked', label: 'Booked (all divisions)', type: 'bar', color: '#1e3a8a', points: capacity.weeks.map((w) => w.totals.booked_all ?? w.totals.booked) },
               { key: 'available', label: 'Available', type: 'bar', color: C.green, points: capacity.weeks.map((w) => w.totals.available) },
             ]}
           />
@@ -480,7 +478,7 @@ function Capacity({ capacity, onDrill }) {
           </div>
           <div className="cap-days">
             {dates.map((iso) => (
-              <DayTile key={iso} iso={iso} day={byDate[iso]} onOpen={(day) => onDrill('capacity_day', dayLabel(day.date), { category: day.date })} />
+              <DayTile key={iso} iso={iso} day={byDate[iso]} divisionView={capacity.division_view} onOpen={(day) => onDrill('capacity_day', dayLabel(day.date), { category: day.date })} />
             ))}
           </div>
           <p className="cap-total">
@@ -551,7 +549,8 @@ function CapacityWeeks({ capacity }) {
         <thead>
           <tr>
             <th>Week of</th>
-            <th>Booked</th>
+            {/* Next to the whole crew's available hours: every division's bookings, also with one picked. */}
+            <th>{capacity.division_view ? 'Booked (all divisions)' : 'Booked'}</th>
             <th>Available</th>
             <th>Bookable</th>
             <th>Short</th>
@@ -564,7 +563,7 @@ function CapacityWeeks({ capacity }) {
             return (
               <tr key={week.start}>
                 <td>{shortDay(week.start)}</td>
-                <td>{hrs(t.booked)}</td>
+                <td>{hrs(t.booked_all ?? t.booked)}</td>
                 <td>{t.available == null ? <span className="muted">Unconfirmed</span> : hrs(t.available)}</td>
                 <td className="good-text">{t.bookable == null ? '—' : hrs(t.bookable)}</td>
                 <td className={Number(t.shortfall) ? 'bad-text' : 'muted'}>
@@ -636,9 +635,7 @@ function Staffing({ staff, capacity }) {
           </span>
           <span>
             <span className="mgr-stat-label">Next coverage gap</span>
-            {capacity?.division_view ? (
-              <strong className="muted">Shown with All divisions</strong>
-            ) : gap ? (
+            {gap ? (
               <strong className="bad-text">
                 {hrs(gap.hours)} short · {dayLabel(gap.date)}
               </strong>
