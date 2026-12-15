@@ -1367,9 +1367,17 @@
 /* ——— Manager Overview (Peter's mockup, Nov 2026) ——— */
 .mgr-headline {
   display: grid;
-  /* Eight cards: two even rows of four (two columns on smaller screens). */
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Nine cards: five on the first row (leads, bookings, recurring clients gained / lost, net MRR), four on the second. */
+  grid-template-columns: repeat(20, minmax(0, 1fr));
   gap: 12px;
+}
+
+.mgr-headline > * {
+  grid-column: span 4;
+}
+
+.mgr-headline > :nth-child(n + 6) {
+  grid-column: span 5;
 }
 
 .mgr-card {
@@ -1818,6 +1826,16 @@ a.mgr-stat:hover {
 @media (max-width: 1240px) {
   .mgr-headline {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mgr-headline > *,
+  .mgr-headline > :nth-child(n + 6) {
+    grid-column: auto;
+  }
+
+  /* Net MRR change gets a row of its own, so the pairs stay together. */
+  .mgr-headline > :nth-child(5) {
+    grid-column: 1 / -1;
   }
 }
 

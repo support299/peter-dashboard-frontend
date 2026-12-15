@@ -84,7 +84,8 @@ function Headline({ cards, onDrill }) {
       <HeadlineCard kpi={k.leads} label="New leads" onDrill={onDrill} />
       <HeadlineCard kpi={k.bookings_won} onDrill={onDrill} />
       <HeadlineCard kpi={k.new_recurring_clients} onDrill={onDrill} />
-      <HeadlineCard kpi={k.mrr_net_new} label="Net MRR change" value={k.mrr_net_new?.available ? signed(k.mrr_net_new.current) : undefined} onDrill={onDrill} />
+      <HeadlineCard kpi={k.lost_recurring_clients} onDrill={onDrill} />
+      <HeadlineCard kpi={k.mrr_new_minus_lost} value={k.mrr_new_minus_lost?.available ? signed(k.mrr_new_minus_lost.current) : undefined} onDrill={onDrill} />
       <HeadlineCard
         kpi={completed}
         label="Visits completed / planned"
