@@ -377,6 +377,8 @@ function RevenueDays({ revenue, canEdit, onDrill }) {
                 {day.state === 'today' ? <em className="rev-today">Today</em> : null}
               </span>
               <strong>{money(day.amount)}</strong>
+              {/* Peter, Dec 16 2026: how many visits are booked that day (every visit not cancelled, as in its list). */}
+              <small className="rev-visits">Visits: {day.visits || 0}</small>
               <small className="muted">{day.state === 'done' ? 'Completed' : day.state === 'today' ? `${money(day.completed)} completed so far` : 'Expected'}</small>
               {red ? <small className="cap-check">{money(current - Number(day.amount))} under the limit</small> : null}
               {Number(day.not_completed) ? <small className="muted">+{money(day.not_completed)} not marked completed</small> : null}

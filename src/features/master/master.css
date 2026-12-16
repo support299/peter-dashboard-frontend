@@ -2356,6 +2356,12 @@ button.cap-day:hover {
   box-shadow: 0 0 0 1px var(--accent) inset;
 }
 
+/* Visits booked that day, right under the amount. */
+.rev-visits {
+  font-weight: 600;
+  color: var(--text, #1f2937);
+}
+
 .rev-today {
   margin-left: 6px;
   padding: 1px 6px;
