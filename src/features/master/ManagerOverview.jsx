@@ -272,33 +272,51 @@ function DayTile({ iso, day, divisionView, onOpen }) {
  */
 function RevenueDays({ revenue, canEdit, onDrill }) {
   const [weekIndex, setWeekIndex] = useState(0)
-  const [limit, setLimit] = useState(null)
+  const [saved, setSaved] = useState(null) // minimums saved since the page loaded
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState({ scope: 'all', revenue: '', visits: '' })
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   if (!revenue) return null
-  const current = Number(limit ?? revenue.limit)
-  const checked = !revenue.division_view
-  const under = (day) => checked && !day.weekend && Number(day.amount) < current
+  // Peter, Dec 21 2026: a revenue and a visit minimum per weekday, for all divisions and for each division (blank = off).
+  // What was just saved applies until fresh page data (another division, a reload, TV refresh) brings the latest.
+  const allMins = (saved && saved.page === revenue ? saved.minimums : revenue.minimums) || {}
+  const scope = revenue.scope || 'all'
+  const scopes = revenue.scopes || [{ key: 'all', label: 'All divisions' }]
+  const labelOf = (key) => scopes.find((s) => s.key === key)?.label || key
+  const minsOf = (key) => allMins[key] || (key === scope ? { revenue: revenue.limit, visits: revenue.visit_min } : { revenue: null, visits: null })
+  const mins = minsOf(scope)
+  const revMin = mins.revenue == null ? null : Number(mins.revenue)
+  const visitMin = mins.visits == null ? null : Number(mins.visits)
+  const hasMin = revMin != null || visitMin != null
+  const describe = (m) => [m.revenue != null ? money(m.revenue) : null, m.visits != null ? `${m.visits} ${plural(Number(m.visits), 'visit')}` : null].filter(Boolean).join(' and ')
+  const underRevenue = (day) => !day.weekend && revMin != null && Number(day.amount) < revMin
+  const underVisits = (day) => !day.weekend && visitMin != null && Number(day.visits || 0) < visitMin
+  const under = (day) => underRevenue(day) || underVisits(day)
   const weeks = revenue.weeks
   const index = Math.min(weekIndex, weeks.length - 1)
   const week = weeks[index]
   const weekdays = week.days.filter((d) => !d.weekend)
   const daysUnder = (w) => w.days.filter(under).length
-  const goal = checked ? current * weekdays.length : null
+  const goal = revMin != null ? revMin * weekdays.length : null
+
+  const loadDraft = (key) => {
+    const m = minsOf(key)
+    setDraft({ scope: key, revenue: m.revenue == null ? '' : String(Number(m.revenue)), visits: m.visits == null ? '' : String(m.visits) })
+  }
 
   const save = async (event) => {
     event.preventDefault()
     setBusy(true)
     setProblem('')
     try {
-      const res = await readJson(await api('/api/insights/manager/revenue-limit/', { method: 'PUT', body: JSON.stringify({ amount: draft }) }))
-      setLimit(res.limit)
+      const res = await readJson(await api('/api/insights/manager/revenue-limit/', { method: 'PUT', body: JSON.stringify(draft) }))
+      setSaved({ page: revenue, minimums: res.minimums })
       setEditing(false)
-      toast(`Daily limit set to ${money(res.limit)}.`)
+      const text = describe(res.minimums?.[draft.scope] || {})
+      toast(text ? `${labelOf(draft.scope)}: minimum ${text} per weekday.` : `${labelOf(draft.scope)}: no minimum.`)
     } catch (err) {
-      setProblem(err.message || 'Could not save the limit.')
+      setProblem(err.message || 'Could not save the minimums.')
     } finally {
       setBusy(false)
     }
@@ -311,16 +329,32 @@ function RevenueDays({ revenue, canEdit, onDrill }) {
           <h3>Revenue by day · this week and the next 3</h3>
           <p className="muted">
             Each day's visits before tax, from their prices in Jobber. Days already over count completed visits; today and later count every visit
-            scheduled. A weekday under the limit is red: book more jobs. Weekends aren't checked but count in the week's total.
+            scheduled. A weekday under its minimum (revenue or number of visits) is red: book more jobs. Weekends aren't checked but count in
+            the week's total.
           </p>
         </div>
         <div className="rev-limit">
           {editing ? (
             <form onSubmit={save} className="rev-limit-form">
               <label>
-                Daily limit ($)
-                <input type="number" min="0" step="1" value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus required disabled={busy} />
+                For
+                <select value={draft.scope} onChange={(e) => loadDraft(e.target.value)} disabled={busy}>
+                  {scopes.map((s) => (
+                    <option key={s.key} value={s.key}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
               </label>
+              <label>
+                Min. revenue ($)
+                <input type="number" min="0" step="1" placeholder="None" value={draft.revenue} onChange={(e) => setDraft({ ...draft, revenue: e.target.value })} autoFocus disabled={busy} />
+              </label>
+              <label>
+                Min. visits
+                <input type="number" min="0" step="1" placeholder="None" value={draft.visits} onChange={(e) => setDraft({ ...draft, visits: e.target.value })} disabled={busy} />
+              </label>
+              <small className="muted">Leave a box empty for no minimum.</small>
               <button type="submit" className="primary" disabled={busy}>
                 {busy ? 'Saving…' : 'Save'}
               </button>
@@ -335,14 +369,21 @@ function RevenueDays({ revenue, canEdit, onDrill }) {
           ) : (
             <>
               <span>
-                Limit: <b>{money(current)}</b> per weekday
+                {hasMin ? (
+                  <>
+                    Minimum{scope !== 'all' ? ` (${labelOf(scope)})` : ''}: <b>{describe(mins)}</b> per weekday
+                  </>
+                ) : (
+                  <>No minimum{scope !== 'all' ? ` for ${labelOf(scope)}` : ''}</>
+                )}
               </span>
               {canEdit ? (
                 <button type="button" className="link-button" onClick={() => {
-                    setDraft(String(current))
+                    loadDraft(scope)
+                    setProblem('')
                     setEditing(true)
                   }}>
-                  Change
+                  {hasMin ? 'Change' : 'Set one'}
                 </button>
               ) : null}
             </>
@@ -350,14 +391,17 @@ function RevenueDays({ revenue, canEdit, onDrill }) {
         </div>
       </header>
       {revenue.division_view ? (
-        <p className="notice">The limit is for the whole company, so days only turn red with “All divisions”. Amounts here are for the chosen division.</p>
+        <p className="notice">
+          Amounts and visits here are for {labelOf(scope)} only, checked against {labelOf(scope)}'s own minimums
+          {hasMin ? '' : ' (none set yet, so no day turns red)'}.
+        </p>
       ) : null}
       <div className="cap-week-sums rev-week-sums">
         {weeks.map((w, i) => (
           <button key={w.start} type="button" className={i === index ? 'active' : ''} onClick={() => setWeekIndex(i)}>
             <span>{i === 0 ? 'This week' : `Week of ${shortDay(w.start)}`}</span>
             <b className={daysUnder(w) ? 'bad-text' : 'good-text'}>{money(w.total)}</b>
-            <small className="muted">{checked ? (daysUnder(w) ? `${daysUnder(w)} ${plural(daysUnder(w), 'day')} under` : 'No day under') : ' '}</small>
+            <small className="muted">{hasMin ? (daysUnder(w) ? `${daysUnder(w)} ${plural(daysUnder(w), 'day')} under` : 'No day under') : ' '}</small>
           </button>
         ))}
       </div>
@@ -380,7 +424,12 @@ function RevenueDays({ revenue, canEdit, onDrill }) {
               {/* Peter, Dec 16 2026: how many visits are booked that day (every visit not cancelled, as in its list). */}
               <small className="rev-visits">Visits: {day.visits || 0}</small>
               <small className="muted">{day.state === 'done' ? 'Completed' : day.state === 'today' ? `${money(day.completed)} completed so far` : 'Expected'}</small>
-              {red ? <small className="cap-check">{money(current - Number(day.amount))} under the limit</small> : null}
+              {underRevenue(day) ? <small className="cap-check">{money(revMin - Number(day.amount))} under the minimum</small> : null}
+              {underVisits(day) ? (
+                <small className="cap-check">
+                  {visitMin - Number(day.visits || 0)} {plural(visitMin - Number(day.visits || 0), 'visit')} under the minimum
+                </small>
+              ) : null}
               {Number(day.not_completed) ? <small className="muted">+{money(day.not_completed)} not marked completed</small> : null}
               {day.unpriced ? (
                 <small className="cap-check">
@@ -396,7 +445,7 @@ function RevenueDays({ revenue, canEdit, onDrill }) {
         {goal != null ? (
           <>
             {' '}
-            of {money(goal)} ({weekdays.length} weekdays × {money(current)})
+            of {money(goal)} ({weekdays.length} weekdays × {money(revMin)})
           </>
         ) : null}
         {Number(week.weekend) ? <> · includes {money(week.weekend)} on the weekend</> : null}

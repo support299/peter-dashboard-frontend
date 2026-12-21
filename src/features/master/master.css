@@ -2339,7 +2339,11 @@ button.cap-day:hover {
 }
 
 .rev-limit-form input {
-  width: 120px;
+  width: 110px;
+}
+
+.rev-limit-form small {
+  flex-basis: 100%;
 }
 
 .rev-week-sums {
