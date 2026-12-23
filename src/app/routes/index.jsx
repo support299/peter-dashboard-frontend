@@ -54,6 +54,8 @@ import FinancialsReportsPage from '../../pages/financials/ReportsPage'
 import FinancialsReviewPage from '../../pages/financials/ReviewPage'
 import FinancialsSettingsPage from '../../pages/financials/SettingsPage'
 
+import TaskTvPage from '../../pages/tasks/TvPage'
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -62,6 +64,8 @@ export function AppRoutes() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
+        {/* Office TV for tasks (Peter, Dec 2026): full screen, outside the dashboard frame. */}
+        <Route path="/tasks/tv" element={<TaskTvPage />} />
         <Route element={<DashboardLayout />}>
           <Route index element={<Navigate to="/master/overview" replace />} />
 

@@ -11,6 +11,7 @@ import { Panel } from './MasterPages'
 import { useFetch, usePeriod } from './periodState'
 import { useMasterPage } from './useMasterPage'
 import { SkeletonCharts } from '../../components/Skeleton'
+import { TaskBoard } from '../tasks'
 
 /*
  * Manager Overview for Cassidy, laid out like Peter's mockup (Nov 2026): six big numbers, a Needs
@@ -1134,6 +1135,8 @@ export function ManagerOverview() {
       <Capacity capacity={data?.capacity} onDrill={openDrill} />
       {data ? <Lists data={data} onDrill={openDrill} /> : null}
       <ManagerHistory />
+      {/* Peter, Dec 2026: Task Management & Daily Priorities at the bottom (the TV view has its own task board). */}
+      {tv ? null : <TaskBoard />}
     </>,
   )
 }
