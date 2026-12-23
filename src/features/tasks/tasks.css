@@ -452,12 +452,24 @@
 }
 
 /* ------------------------------------------------------------------ office TV */
+/* Fills the screen in two columns. All sizes are in em, and the text grows with the screen width (16–44px),
+   so it reads the same from across the room on any TV. */
 .tv-board {
-  min-height: 100vh;
-  padding: 2.2vw 2.6vw;
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  height: 100vh;
+  overflow: hidden;
+  padding: 1.6em 2em;
+  box-sizing: border-box;
   color: #f1f5f4;
   background: #0f1a17;
-  font-size: clamp(14px, 1.1vw, 26px);
+  font-size: clamp(16px, 1.25vw, 44px);
+}
+
+.tv-board.idle,
+.tv-board.idle * {
+  cursor: none;
 }
 
 .tv-board-head {
@@ -474,20 +486,22 @@
 }
 
 .tv-board-head h1 {
-  margin: 0.2em 0 0;
-  font-size: 2.2em;
+  margin: 0.1em 0 0;
+  font-size: 2em;
+  line-height: 1.1;
 }
 
 .tv-board-right {
   display: grid;
   justify-items: end;
-  gap: 0.3em;
+  gap: 0.25em;
 }
 
 .tv-when {
   margin: 0;
-  font-weight: 700;
-  color: #cbd5d1;
+  font-size: 1.25em;
+  font-weight: 800;
+  color: #e2e8f0;
 }
 
 .tv-live {
@@ -503,8 +517,8 @@
 .tv-board-tools {
   display: flex;
   gap: 0.6em;
-  opacity: 0.35;
-  font-size: 0.75em;
+  opacity: 0.5;
+  font-size: 0.7em;
 }
 
 .tv-board-tools:hover {
@@ -523,28 +537,39 @@
   font: inherit;
 }
 
-.tv-board-counters {
+/* Counters and the daily goal in one row */
+.tv-top {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1em;
-  margin-top: 1.4em;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.6fr);
+  gap: 0.8em;
 }
 
-.tv-board-counters div {
+.tv-stat {
   display: grid;
-  gap: 0.3em;
-  padding: 0.9em 1.1em;
+  align-content: start;
+  gap: 0.15em;
+  padding: 0.7em 1em;
   background: #18261f;
   border-radius: 14px;
 }
 
-.tv-board-counters span {
+.tv-stat span {
   color: #a3b5ae;
   font-weight: 700;
 }
 
-.tv-board-counters b {
-  font-size: 2.6em;
+.tv-stat b {
+  font-size: 2.4em;
+  line-height: 1.1;
+}
+
+.tv-stat small {
+  color: #a3b5ae;
+  font-size: 0.85em;
+}
+
+.tv-goal .tv-board-bar {
+  margin: 0.2em 0;
 }
 
 .tv-good {
@@ -555,20 +580,12 @@
   color: #f87171;
 }
 
-.tv-board-progress {
-  display: grid;
-  gap: 0.5em;
-  margin-top: 1.2em;
-}
-
-.tv-board-progress-head,
-.tv-board-dept-head {
-  display: flex;
-  justify-content: space-between;
+.tv-muted {
+  color: #64748b;
 }
 
 .tv-board-bar {
-  height: 0.9em;
+  height: 0.8em;
   overflow: hidden;
   background: #26352f;
   border-radius: 999px;
@@ -586,22 +603,35 @@
   transition: width 0.6s ease;
 }
 
-.tv-board-depts {
+/* Tasks on the left, departments and completed on the right */
+.tv-main {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.8em 1.2em;
-  margin-top: 1em;
+  flex: 1;
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); /* the screen sets the height, never the list (else it would keep growing) */
+  gap: 1em;
+  min-height: 0;
 }
 
-.tv-board-depts > div {
+.tv-side {
   display: grid;
-  gap: 0.35em;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1em;
+  min-height: 0;
+}
+
+.tv-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .tv-board-section {
   display: flex;
   justify-content: space-between;
-  margin: 1.4em 0 0.6em;
+  align-items: center;
+  margin: 0 0 0.5em;
   color: #a3b5ae;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -610,6 +640,22 @@
 
 .tv-board-section.done {
   color: #4ade80;
+}
+
+.tv-dots {
+  display: flex;
+  gap: 0.45em;
+}
+
+.tv-dots i {
+  width: 0.65em;
+  height: 0.65em;
+  background: #334155;
+  border-radius: 50%;
+}
+
+.tv-dots i.on {
+  background: #4ade80;
 }
 
 .tv-board-list {
@@ -622,29 +668,14 @@
 
 .tv-board-row {
   display: grid;
-  grid-template-columns: 1.4em minmax(0, 3.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 3.2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: 1em;
-  padding: 0.65em 1em;
+  padding: 0.7em 1em;
+  line-height: 1.3; /* fixed, so a row is always 2.7em tall: TaskTv's ROW_EM counts on it */
   background: #18261f;
-  border-left: 0.3em solid #64748b;
+  border-left: 0.35em solid #475569;
   border-radius: 10px;
-}
-
-.tv-check {
-  display: grid;
-  place-items: center;
-  width: 1.1em;
-  height: 1.1em;
-  font-size: 0.85em;
-  border: 2px solid #a3b5ae;
-  border-radius: 4px;
-}
-
-.tv-board-row.done .tv-check {
-  color: white;
-  background: #16a34a;
-  border-color: #16a34a;
 }
 
 .tv-board-title {
@@ -652,12 +683,6 @@
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.tv-board-row.done .tv-board-title {
-  color: #94a3b8;
-  text-decoration: line-through;
-  font-weight: 600;
 }
 
 .tv-board-dim {
@@ -668,29 +693,32 @@
 }
 
 .tv-board-time {
+  overflow: hidden;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tv-board-flag {
   justify-self: end;
+  font-size: 0.85em;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: #cbd5e1;
 }
 
+/* The coloured stripe: red = urgent / overdue, amber = due soon / high */
 .tv-board-row.flag-urgent,
 .tv-board-row.flag-overdue {
   border-left-color: #f87171;
+  background: #2a1d1d;
 }
 
-.tv-board-row.flag-high,
-.tv-board-row.flag-due_soon {
+.tv-board-row.flag-due_soon,
+.tv-board-row.flag-high {
   border-left-color: #fbbf24;
-}
-
-.tv-board-row.done {
-  border-left-color: #22c55e;
 }
 
 .tv-board-flag.flag-urgent,
@@ -703,17 +731,135 @@
   color: #fbbf24;
 }
 
-.tv-board-flag.flag-done {
-  color: #4ade80;
+.tv-caught-up {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.4em;
+  flex: 1;
+  max-height: 16em;
+  min-height: 6em;
+  background: #18261f;
+  border-radius: 14px;
 }
 
-.tv-board-empty {
-  padding: 1em;
+.tv-caught-up b {
+  color: #4ade80;
+  font-size: 3em;
+}
+
+.tv-caught-up span {
+  color: #cbd5d1;
+  font-size: 1.2em;
+}
+
+.tv-depts {
+  display: grid;
+  gap: 0.7em;
+}
+
+/* Many departments: two columns, so "Completed today" keeps its room */
+.tv-depts.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55em 1em;
+  font-size: 0.9em;
+}
+
+.tv-dept-head span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-dept-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5em;
+  margin-bottom: 0.3em;
+}
+
+.tv-dept-head span {
+  color: #cbd5d1;
+  font-weight: 700;
+}
+
+.tv-done-list {
+  display: grid;
+  gap: 0.4em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tv-done-list li {
+  display: grid;
+  grid-template-columns: 1.4em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.5em 0.8em;
+  background: #18261f;
+  border-radius: 10px;
+}
+
+.tv-tick {
+  display: grid;
+  place-items: center;
+  width: 1.2em;
+  height: 1.2em;
+  color: white;
+  font-size: 0.85em;
+  background: #16a34a;
+  border-radius: 4px;
+}
+
+.tv-done-title {
+  overflow: hidden;
+  color: #94a3b8;
+  text-decoration: line-through;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-done-time {
   color: #a3b5ae;
+  font-size: 0.85em;
+}
+
+.tv-quiet {
+  margin: 0;
+  color: #7c8c86;
 }
 
 .tv-board-foot {
-  margin: 1.4em 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
   color: #4ade80;
-  font-weight: 800;
+}
+
+.tv-board-foot span {
+  color: #7c8c86;
+  font-size: 0.8em;
+}
+
+/* A laptop or small screen: one column, and the page scrolls instead */
+@media (max-width: 900px), (max-height: 520px) {
+  .tv-board {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .tv-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tv-goal {
+    grid-column: 1 / -1;
+  }
+
+  .tv-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
 }
