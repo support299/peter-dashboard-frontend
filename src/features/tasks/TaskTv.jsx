@@ -27,6 +27,14 @@ export function TaskTv() {
   const [problem, setProblem] = useState('')
   const [now, setNow] = useState(() => new Date())
   const [tick, setTick] = useState(0)
+  const [isFull, setIsFull] = useState(() => Boolean(document.fullscreenElement))
+
+  // In full screen the Full screen / Exit buttons are hidden (Esc leaves full screen and brings them back).
+  useEffect(() => {
+    const onChange = () => setIsFull(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
 
   useEffect(() => {
     let live = true
@@ -75,12 +83,14 @@ export function TaskTv() {
             {now.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}
           </p>
           <p className={`tv-live${problem ? ' off' : ''}`}>{problem ? 'RECONNECTING…' : '● LIVE'}</p>
-          <div className="tv-board-tools">
-            <button type="button" onClick={fullscreen}>
-              Full screen
-            </button>
-            <Link to="/master/manager">Exit</Link>
-          </div>
+          {isFull ? null : (
+            <div className="tv-board-tools">
+              <button type="button" onClick={fullscreen}>
+                Full screen
+              </button>
+              <Link to="/master/manager">Exit</Link>
+            </div>
+          )}
         </div>
       </header>
 
