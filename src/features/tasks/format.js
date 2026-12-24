@@ -12,7 +12,7 @@ export const FLAG_LABEL = {
   cancelled: 'Cancelled',
 }
 
-export const REPEAT_LABEL = { daily: 'Repeats daily', weekly: 'Repeats weekly', monthly: 'Repeats monthly' }
+export const REPEAT_LABEL = { daily: 'Repeats every weekday', weekly: 'Repeats weekly', monthly: 'Repeats monthly' }
 
 /** "2026-12-21" -> a local Date at midnight (no time-zone shift). */
 export function parseDay(iso) {

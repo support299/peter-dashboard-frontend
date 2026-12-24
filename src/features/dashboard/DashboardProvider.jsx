@@ -60,7 +60,9 @@ export function DashboardProvider({ children }) {
         ? dashboardPath(firstSection)
         : financeRole
           ? dashboardPath('financials', financialsHome(financeRole))
-          : null
+          : limitedPages.includes('tasks:tv')
+            ? '/tasks/tv' // a login for the office TV (Peter, Dec 2026): the task board and nothing else
+            : null
   // Plain values for the effects below (a helper function there would stop React from caching them).
   const allowedKey = ['master', 'financials', 'jobber', 'internal', 'pricing'].filter(sourceAllowed).join(',')
   const allowedSources = useMemo(() => allowedKey.split(',').filter(Boolean), [allowedKey])

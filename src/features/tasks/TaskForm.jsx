@@ -121,7 +121,7 @@ export function TaskForm({ task, options, today, onClose, onSaved }) {
         {form.repeat ? (
           <p className="muted tb-hint">
             {form.repeat === 'daily'
-              ? 'A new task is made every day from the start date.'
+              ? 'A new task is made every weekday (Monday to Friday) from the start date.'
               : form.repeat === 'weekly'
                 ? 'A new task is made every week, on the same weekday as the start date.'
                 : 'A new task is made every month, on the same day as the start date (the last day for shorter months).'}

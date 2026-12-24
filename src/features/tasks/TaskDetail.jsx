@@ -16,7 +16,7 @@ function historyText(event) {
   const d = event.detail || {}
   switch (event.kind) {
     case 'created':
-      return d.repeat ? `Created (repeats ${d.repeat})` : 'Created'
+      return d.repeat ? `Created (${(REPEAT_LABEL[d.repeat] || `repeats ${d.repeat}`).toLowerCase()})` : 'Created'
     case 'status':
       return `${STATUS_NAMES[d.before] || d.before} → ${STATUS_NAMES[d.after] || d.after}${d.reason ? `: ${d.reason}` : ''}${d.note ? `: ${d.note}` : ''}`
     case 'deadline':

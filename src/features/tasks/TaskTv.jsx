@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, readJson } from '../../lib'
+import { useAuth } from '../../app/providers/AuthProvider'
 import { FLAG_LABEL, clock, dueText } from './format'
 import './tasks.css'
 
@@ -46,6 +47,9 @@ export function TaskTv() {
   const [idle, setIdle] = useState(false)
   const [perPage, setPerPage] = useState(6)
   const tasksPanel = useRef(null)
+  const { user, logout } = useAuth()
+  // The office TV login can open nothing else: it gets Sign out instead of Exit (signing out goes to the login page).
+  const tvOnly = Array.isArray(user?.pages) && user.pages.length === 1 && user.pages[0] === 'tasks:tv'
 
   useEffect(() => {
     let live = true
@@ -170,7 +174,13 @@ export function TaskTv() {
               <button type="button" onClick={fullscreen}>
                 Full screen
               </button>
-              <Link to="/master/manager">Exit</Link>
+              {tvOnly ? (
+                <button type="button" onClick={logout}>
+                  Sign out
+                </button>
+              ) : (
+                <Link to="/master/manager">Exit</Link>
+              )}
             </div>
           )}
         </div>
